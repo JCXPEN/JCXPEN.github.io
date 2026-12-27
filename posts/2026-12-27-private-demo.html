@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>私密示例 · 书房</title>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div id="win">
+  <div id="titlebar">
+    <span class="tt">私密示例 - 书房</span>
+    <span class="wbtns" aria-hidden="true"><span class="wbtn">&#8211;</span><span class="wbtn">&#9633;</span><span class="wbtn close">&#10005;</span></span>
+  </div>
+  <div id="menubar">
+    <a href="../index.html">首页</a>
+    <a href="../index.html#articles">文章</a>
+    <a href="../index.html#private">私密</a>
+    <a href="../index.html#about">关于</a>
+  </div>
+  <div id="notice">公告：本站施工中，文章陆续添加。</div>
+  <div id="content">
+    <div id="masthead">
+      <h1><a href="../index.html">书房</a></h1>
+      <div class="sub">一个写字的地方</div>
+    </div>
+    <article class="post">
+      <h1>私密示例</h1>
+      <div class="meta">2026-12-27 · 私密文章</div>
+      <div id="lock">
+        <p>这篇文章是私密的。输入密码后打开。</p>
+        <div class="row">
+          <input type="password" id="pw" autocomplete="off" placeholder="密码">
+          <button class="xpbtn" id="openbtn" type="button">打开</button>
+        </div>
+        <div class="err" id="err"></div>
+      </div>
+      <div id="article-body" style="display:none"></div>
+      <div class="back"><a href="../index.html">← 返回首页</a></div>
+    </article>
+    <script>
+    (function () {
+      var SALT = "uV3zhVzuJlwTuniuiqhsug==", IV = "M5OYd7Iy2207RNcE", DATA = "PgBkzQyGOO8/Uo3HKYVxMXAvlc8KVZeVhdaLINr9V8FeA//94t6BTqn44AmSa2L+fbu2x9SDN2JKOsL2pW4LjzBPp1puYEyE81zXyfoMmimyvDigpACvylvFbTNJK5eXb8djmYMBJY0nSsN07oSFM6e1CCPQNhJosUViKrbiMVaVR1TpM8u5eaXskT5RiA92Fqyc6eM7X67+khVqyiCI7XBuiTNMhkUkN9CHsLDlbOAVK0aDbwbV6zaCCFfS3IKp3KqWjnSgBhobZ4HJ5UntMT+U8bm2tqevVIzPt/jkNxpctElmoV/Iofd7lCw=";
+      function b64(s) {
+        var bin = atob(s), u = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return u;
+      }
+      async function unlock() {
+        var err = document.getElementById('err');
+        err.textContent = '';
+        if (!(window.crypto && crypto.subtle)) {
+          err.textContent = '这个页面需要通过 https 或 localhost 打开才能解锁。';
+          return;
+        }
+        var pw = document.getElementById('pw').value;
+        if (!pw) { err.textContent = '先输入密码喵'; return; }
+        try {
+          var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+          var key = await crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt: b64(SALT), iterations: 250000, hash: 'SHA-256' },
+            km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+          );
+          var buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(IV) }, key, b64(DATA));
+          document.getElementById('article-body').innerHTML = new TextDecoder().decode(buf);
+          document.getElementById('article-body').style.display = 'block';
+          document.getElementById('lock').style.display = 'none';
+        } catch (e) {
+          err.textContent = '密码不对喵';
+        }
+      }
+      document.getElementById('openbtn').addEventListener('click', unlock);
+      document.getElementById('pw').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') unlock();
+      });
+    })();
+    </script>
+  </div>
+  <div id="statusbar">
+    <span>© 2026 书房</span>
+    <span>最后更新 2026-12-27</span>
+  </div>
+</div>
+</body>
+</html>
